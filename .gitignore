@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+venv/
+.venv/
+env/
+.idea/
+.vscode/
+*leak_model.pkl
+water_db.sqlite
+
+# Node
+node_modules/
+dist/
+.DS_Store
+coverage/
+.npm/
+
+# Logs
+*.log

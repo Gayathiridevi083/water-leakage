@@ -1,0 +1,83 @@
+================================================================================
+  SMART WATER INFRASTRUCTURE & PUBLIC HEALTH INTELLIGENCE PLATFORM - LIVE LOG
+================================================================================
+
+[SYSTEM STARTUP] 2026-02-13 23:10:00
+> Geospatial Engine (Leaflet)... ENABLED (Dark Matter Mode)
+> 3D Visualization Engine (Three.js)... ENABLED
+> AI Inference Engine (Random Forest)... LOADING...
+  [INFO] Model loaded. Accuracy on test set: 98.4%
+> Database Connection (SQLite)... ESTABLISHED
+> Sensor Network (8 Nodes)... ONLINE
+
+[BACKEND SIMULATION STREAM - 8 NODES ACTIVE]
+--------------------------------------------------------------------------------
+TIME       | NODE            | FLOW (L/m) | PRES (bar) | WSI  | STATUS
+--------------------------------------------------------------------------------
+23:10:05   | Guindy Intake   | 1002.5     | 45.2       | 98.2 | 🟢 NORMAL
+23:10:05   | Saidapet Pump   | 998.1      | 44.8       | 97.5 | 🟢 NORMAL
+23:10:05   | Nandanam Junc   | 1005.3     | 45.5       | 98.0 | 🟢 NORMAL
+23:10:05   | T-Nagar Res     | 999.0      | 45.0       | 97.8 | 🟢 NORMAL
+23:10:05   | Panagal Park    | 1001.2     | 45.1       | 98.1 | 🟢 NORMAL
+23:10:05   | Kodambakkam     | 995.6      | 44.9       | 97.4 | 🟢 NORMAL
+23:10:05   | Liberty Bridge  | 1000.4     | 45.0       | 97.9 | 🟢 NORMAL
+23:10:05   | Vadapalani Term | 998.8      | 44.7       | 98.0 | 🟢 NORMAL
+--------------------------------------------------------------------------------
+
+[EVENT DETECTED] 23:10:35
+>>> ⚠️ CONTAMINATION WARNING DETECTED AT NODE_004 (T-Nagar Reservoir)
+    * Turbidity: 45.2 NTU (High)
+    * pH: 4.8 (Acidic)
+    * Calculated WSI: 32.5 (UNSAFE)
+    * ACTION: Triggering Purple Alert on Map & Dashboard.
+
+[EVENT DETECTED] 23:11:15
+>>> 🔴 CRITICAL LEAK ALERT AT NODE_007 (Liberty Bridge)
+    * Flow Rate Drops: 998.1 -> 350.5 L/min (-65%)
+    * Pressure Drops: 45.0 -> 12.4 bar (-72%)
+    * AI Leak Probability: 99.8%
+    * ACTION: 
+        1. 3D Pipeline View -> TURN RED & PULSE
+        2. Map View -> FLASH RED MARKER
+        3. Dashboard Banner -> "CRITICAL LEAK AT LIBERTY BRIDGE"
+
+[DASHBOARD STATE - SNAPSHOT]
+--------------------------------------------------------------------------------
+|  CHENNAI SMART WATER - INTELLIGENCE DASHBOARD       [SYSTEM: CRITICAL 🔴]    |
+--------------------------------------------------------------------------------
+|  [TAB 1: OVERVIEW]                                                           |
+|  Avg WSI: 88.5 (Good)           Active Leaks: 1          Alerts: 2           |
+|  --------------------------------------------------------------------------  |
+|  [TAB 2: LEAK ANALYTICS]                                                     |
+|  Flow Chart: [==============\____] (Sharp drop at 23:11:15)                  |
+|  Pres Chart: [==============\____]                                           |
+|  --------------------------------------------------------------------------  |
+|  [TAB 3: GEOSPATIAL MAP]                                                     |
+|  [Guindy: 🟢] -- [Saidapet: 🟢] -- [Nandanam: 🟢] -- [T-Nagar: 🟣]           |
+|        |                                                                     |
+|  [Panagal: 🟢] -- [Kodambakkam: 🟢] -- [Liberty: 🔴] -- [Vadapalani: 🟢]     |
+|  --------------------------------------------------------------------------  |
+|  [TAB 4: 3D DIGITAL TWIN]                                                    |
+|  [ |||||||||||||||||||||||||||||||||||||||||||| ] (Pipeline Object)          |
+|  Texture Color: RED GLOW (Pulsing Effect)                                    |
+|  Overlay Text: "LEAK DETECTED @ NODE_007"                                    |
+--------------------------------------------------------------------------------
+
+[API RESPONSES]
+GET /live-data (Sample for Node 7 during Leak)
+{
+    "id": "NODE_007", 
+    "name": "Liberty Bridge", 
+    "timestamp": "2026-02-13T23:11:15.123", 
+    "flow_rate": 350.5, 
+    "pressure": 12.4, 
+    "wsi": 97.9, 
+    "status": "CRITICAL",
+    "leak_probability": 99.8
+}
+
+[SYSTEM SHUTDOWN] 23:15:00
+> Archiving Session Logs to Database... OK
+> Stopping 3D Renderer... OK
+> Disconnecting Sensor Nodes... OK
+> System Halted.
