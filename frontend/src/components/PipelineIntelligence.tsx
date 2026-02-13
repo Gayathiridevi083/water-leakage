@@ -1,40 +1,11 @@
 import { useState, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, Polyline, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Icon } from 'leaflet';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Tube, Sphere } from '@react-three/drei';
 import * as THREE from 'three';
 import { Info, AlertTriangle, Droplets, Activity } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-
-// --- Icons ---
-const RedIcon = new Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/markers-default/red-2x.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
-});
-
-const GreenIcon = new Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/markers-default/green-2x.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
-});
-
-const VioletIcon = new Icon({
-    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/markers-default/violet-2x.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41]
-});
 
 interface NodeData {
     id: string;
@@ -158,54 +129,59 @@ function PipeVisualizer({ status }: { status: string }) {
     );
 }
 
-
 export default function PipelineIntelligence({ nodes }: { nodes: NodeData[] }) {
     const [selectedNode, setSelectedNode] = useState<NodeData | null>(null);
-    const center = [13.0300, 80.2250]; // T-Nagar Center
+    const center = [13.0300, 80.2250];
 
     const systemStatus = nodes.some(n => n.status === 'CRITICAL') ? 'CRITICAL' : nodes.some(n => n.status === 'WARNING') ? 'WARNING' : 'NORMAL';
 
     return (
         <div className="flex flex-col h-full w-full gap-4">
-            {/* Split View: Map (Top) & 3D (Bottom) */}
-
-            {/* Top: Geospatial Map */}
             <div className="relative h-2/3 w-full rounded-xl overflow-hidden border border-gray-800 shadow-2xl">
-                <MapContainer center={center as any} zoom={13} style={{ height: '100%', width: '100%' }}>
-                    {/* Dark Matter Tiles */}
+                {/* @ts-ignore */}
+                <MapContainer center={center as [number, number]} zoom={13} style={{ height: '100%', width: '100%' }}>
                     <TileLayer
                         attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
                         url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                     />
 
-                    {/* Pipeline Route */}
+                    {/* @ts-ignore */}
                     <Polyline
                         positions={nodes.map(n => [n.lat, n.lon])}
-                        color={systemStatus === 'CRITICAL' ? '#ef4444' : '#06b6d4'}
-                        weight={4}
-                        dashArray="10, 10"
-                        opacity={0.6}
+                        pathOptions={{
+                            color: systemStatus === 'CRITICAL' ? '#ef4444' : '#06b6d4',
+                            weight: 4,
+                            dashArray: '10, 10',
+                            opacity: 0.6
+                        }}
                     />
 
-                    {/* Nodes */}
                     {nodes.map(node => (
-                        <Marker
+                        <CircleMarker
                             key={node.id}
-                            position={[node.lat, node.lon]}
-                            icon={node.status === 'CRITICAL' ? RedIcon : node.status === 'WARNING' ? VioletIcon : GreenIcon}
+                            center={[node.lat, node.lon]}
+                            radius={8}
+                            pathOptions={{
+                                color: node.status === 'CRITICAL' ? '#ef4444' : node.status === 'WARNING' ? '#a855f7' : '#22c55e',
+                                fillColor: node.status === 'CRITICAL' ? '#ef4444' : node.status === 'WARNING' ? '#a855f7' : '#22c55e',
+                                fillOpacity: 0.8,
+                                weight: 2
+                            }}
                             eventHandlers={{
                                 click: () => setSelectedNode(node),
                             }}
-                        />
+                        >
+                            <Tooltip direction="top" offset={[0, -10]} opacity={1} permanent>
+                                <span className="font-bold text-xs">{node.name}</span>
+                            </Tooltip>
+                        </CircleMarker>
                     ))}
                 </MapContainer>
 
                 <SidePanel selectedNode={selectedNode} />
             </div>
 
-            {/* Bottom: 3D Digital Twin & Alerts */}
             <div className="h-1/3 w-full grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* 3D View */}
                 <div className="md:col-span-2 bg-black rounded-xl border border-gray-800 relative overflow-hidden">
                     <div className="absolute top-2 left-2 z-10 bg-black/50 px-2 py-1 rounded text-xs text-cyan-400 font-mono">
                         DIGITAL TWIN LIVE FEED
@@ -216,7 +192,6 @@ export default function PipelineIntelligence({ nodes }: { nodes: NodeData[] }) {
                     </Canvas>
                 </div>
 
-                {/* Alert/Log Box */}
                 <div className="bg-gray-900 rounded-xl border border-gray-800 p-4 overflow-hidden flex flex-col">
                     <h3 className="text-gray-400 text-xs font-bold uppercase tracking-wider mb-2">System Events</h3>
                     <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
@@ -226,14 +201,10 @@ export default function PipelineIntelligence({ nodes }: { nodes: NodeData[] }) {
                                 <div>{n.status} - WSI: {n.wsi}</div>
                             </div>
                         ))}
-                        {nodes.every(n => n.status === 'NORMAL') && (
-                            <div className="text-center text-gray-600 text-xs mt-10">System Nominal</div>
-                        )}
                     </div>
                 </div>
             </div>
 
-            {/* Critical Alert Overlay */}
             <AnimatePresence>
                 {systemStatus === 'CRITICAL' && (
                     <motion.div

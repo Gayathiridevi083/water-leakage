@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Droplets, Activity } from 'lucide-react';
+import { useEffect, useState, useRef } from 'react';
+import { Droplets, Activity, Wifi, WifiOff } from 'lucide-react';
 import PipelineIntelligence from './components/PipelineIntelligence';
 import { AnimatePresence, motion } from 'framer-motion';
 
@@ -24,28 +24,61 @@ function App() {
   const [nodes, setNodes] = useState<SensorData[]>([]);
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'PIPELINE_INTELLIGENCE'>('OVERVIEW');
   const [alerts, setAlerts] = useState<{ time: string, msg: string }[]>([]);
+  const [isConnected, setIsConnected] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
 
-  // WebSocket Connection
+  // WebSocket Connection with Reconnect Logic
   useEffect(() => {
-    const ws = new WebSocket('ws://localhost:8000/ws');
+    const connect = () => {
+      console.log("Connecting to WebSocket...");
+      const ws = new WebSocket('ws://localhost:8000/ws');
+      wsRef.current = ws;
 
-    ws.onmessage = (event) => {
-      const data: SensorData[] = JSON.parse(event.data);
-      setNodes(data);
+      ws.onopen = () => {
+        console.log("Connected");
+        setIsConnected(true);
+      };
 
-      // Check for alerts
-      data.forEach(node => {
-        if (node.status !== 'NORMAL') {
-          setAlerts(prev => {
-            const exists = prev.some(a => a.msg.includes(node.name) && a.msg.includes(node.status));
-            if (exists) return prev;
-            return [{ time: new Date().toLocaleTimeString(), msg: `${node.status} at ${node.name}: WSI ${node.wsi}` }, ...prev].slice(0, 10);
-          });
+      ws.onmessage = (event) => {
+        try {
+          const data: SensorData[] = JSON.parse(event.data);
+          // Simple validation
+          if (Array.isArray(data) && data.length > 0) {
+            setNodes(data);
+
+            // Check for alerts
+            data.forEach(node => {
+              if (node.status !== 'NORMAL') {
+                setAlerts(prev => {
+                  const exists = prev.some(a => a.msg.includes(node.name) && a.msg.includes(node.status));
+                  if (exists) return prev;
+                  return [{ time: new Date().toLocaleTimeString(), msg: `${node.status} at ${node.name}: WSI ${node.wsi}` }, ...prev].slice(0, 10);
+                });
+              }
+            });
+          }
+        } catch (e) {
+          console.error("Error parsing WS data", e);
         }
-      });
+      };
+
+      ws.onclose = () => {
+        console.log("Disconnected. Reconnecting...");
+        setIsConnected(false);
+        setTimeout(connect, 3000); // Reconnect after 3s
+      };
+
+      ws.onerror = (err) => {
+        console.error("WS Error", err);
+        ws.close();
+      };
     };
 
-    return () => ws.close();
+    connect();
+
+    return () => {
+      wsRef.current?.close();
+    };
   }, []);
 
   const systemStatus = nodes.some(n => n.status === 'CRITICAL') ? 'CRITICAL' : nodes.some(n => n.status === 'WARNING') ? 'WARNING' : 'NORMAL';
@@ -65,21 +98,29 @@ function App() {
             </div>
           </div>
 
-          <div className="flex bg-gray-800 rounded-lg p-1">
-            {['OVERVIEW', 'PIPELINE_INTELLIGENCE'].map(tab => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab as any)}
-                className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === tab ? 'bg-cyan-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
-              >
-                {tab.replace('_', ' ')}
-              </button>
-            ))}
-          </div>
+          <div className="flex items-center gap-4">
+            {/* Tab Switcher */}
+            <div className="flex bg-gray-800 rounded-lg p-1">
+              {['OVERVIEW', 'PIPELINE_INTELLIGENCE'].map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab as any)}
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === tab ? 'bg-cyan-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+                >
+                  {tab.replace('_', ' ')}
+                </button>
+              ))}
+            </div>
 
-          <div className={`px-4 py-2 rounded-full font-bold flex items-center gap-2 border ${systemStatus === 'CRITICAL' ? 'bg-red-500/20 border-red-500 text-red-500' : 'bg-green-500/20 border-green-500 text-green-500'}`}>
-            <Activity size={18} />
-            {systemStatus}
+            {/* Status Indicators */}
+            <div className="flex items-center gap-3">
+              {isConnected ? <Wifi size={20} className="text-green-500" /> : <WifiOff size={20} className="text-red-500 animate-pulse" />}
+
+              <div className={`px-4 py-2 rounded-full font-bold flex items-center gap-2 border ${systemStatus === 'CRITICAL' ? 'bg-red-500/20 border-red-500 text-red-500' : 'bg-green-500/20 border-green-500 text-green-500'}`}>
+                <Activity size={18} />
+                {systemStatus}
+              </div>
+            </div>
           </div>
         </div>
       </header>
@@ -90,9 +131,16 @@ function App() {
 
           {/* OVERVIEW TAB */}
           {activeTab === 'OVERVIEW' && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full w-full">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full w-full overflow-hidden">
               {/* Node List */}
-              <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto pr-2 custom-scrollbar" style={{ maxHeight: 'calc(100vh - 150px)' }}>
+              <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 overflow-y-auto pr-2 custom-scrollbar" style={{ maxHeight: '100%' }}>
+                {nodes.length === 0 && (
+                  <div className="col-span-full h-64 flex flex-col items-center justify-center text-gray-500">
+                    <Activity className="animate-spin mb-4 text-cyan-500" size={48} />
+                    <p>Waiting for Live Sensor Data...</p>
+                    {!isConnected && <p className="text-xs text-red-400 mt-2">Check Backend Connection</p>}
+                  </div>
+                )}
                 {nodes.map(node => (
                   <div key={node.id} className={`p-4 rounded-xl border bg-gray-900/50 backdrop-blur-sm transition-all hover:border-cyan-500/50 ${node.status === 'CRITICAL' ? 'border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.3)]' : node.status === 'WARNING' ? 'border-yellow-500' : 'border-gray-800'}`}>
                     <div className="flex justify-between items-start mb-4">
